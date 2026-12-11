@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiSense camera</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%232a78d6%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+<style>
+  .stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; }
+  .stage video { display: block; width: 100%; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .big { font-size: clamp(20px, 5vw, 30px); font-weight: 650; line-height: 1.2; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <header class="top"><h1>WiSense camera</h1><span class="pill" id="conn"><span class="dot"></span><span>Not started</span></span></header>
+  <div class="card" style="margin-top:12px">
+    <div class="row">
+      <button class="btn primary" id="start">Start camera</button>
+      <label class="chk"><input type="checkbox" id="preview" checked> Send live video</label>
+      <select id="quality"><option value="full">Full (960 px, 30 fps)</option><option value="hd30" selected>Sharp (640 px, 30 fps)</option><option value="hd60">Fast (640 px, 60 fps)</option><option value="sd">Smooth (480 px, 30 fps)</option><option value="low">Low data (320 px, 10 fps)</option></select>
+      <label class="chk"><input type="checkbox" id="saveVid" checked> Save full-quality video on this device</label>
+      <button id="pickDir" type="button">Choose video folder</button> <span class="hint" id="dirName"></span>
+      <label class="chk"><input type="checkbox" id="voice"> Speak instructions</label>
+    </div>
+    <div class="row" id="lensRow" style="margin-top:8px" hidden>
+      <span class="hint">Lens</span><select id="lens"></select>
+      <span class="hint" id="zoomLbl">Zoom</span><input type="range" id="zoom" step="0.1" style="width:140px">
+      <span class="hint" id="lensInfo"></span>
+    </div>
+    <p class="err" id="orient" hidden>The phone is upright: turn it sideways (landscape) to see much more of the room.</p>
+    <p class="hint" id="msg">Put this phone high in a corner so it sees the whole room, plug in the charger, then press Start. Keep this page open and the screen on.
+      Only the body skeleton and, if ticked, the live video go to your server. The full-quality video is saved on this device only.</p>
+  </div>
+  <div class="card" id="coach" hidden><div class="hint" id="coPhase"></div><div class="big" id="coSay"></div></div>
+  <div class="stage"><video id="video" playsinline muted></video><canvas id="overlay"></canvas></div>
+  <p class="hint" id="stats"></p>
+  <p class="hint" id="recStats"></p>
+</div></div>
+<script src="voice.js"></script>
+<script type="module">
+const $ = s => document.querySelector(s);
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+let ws = null, landmarker = null, offset = 0, bestRtt = 1e9, sent = 0, lastPose = 0, fps = 0;
+let people = [], vSent = 0, vSkipped = 0, vFps = 0, vLast = 0, encoding = false;
+const QUALITY = {full: [960, 30, 0.8], hd30: [640, 30, 0.75], hd60: [640, 60, 0.72], sd: [480, 30, 0.65], low: [320, 10, 0.5]};
+const video = $('#video'), overlay = $('#overlay'), thumb = document.createElement('canvas');
+const setConn = (cls, text) => { $('#conn').className = 'pill ' + cls; $('#conn').lastElementChild.textContent = text; };
+$('#voice').onchange = e => Voice.enable(e.target.checked);
+Voice.init($('#voice'));
+
+function wsUrl(path) { return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + path; }
+function connect() {
+  ws = new WebSocket(wsUrl('/ws/cam'));
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { setConn('good', 'Connected'); bestRtt = 1e9; ping(); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type !== 'pong') return;
+    const now = Date.now(), rtt = now - m.t0;
+    if (rtt <= bestRtt + 5) { bestRtt = Math.min(bestRtt, rtt); offset = m.ts - (m.t0 + now) / 2; }   // phone clock -> hub clock
+  };
+  ws.onclose = async () => {
+    setConn('bad', 'Disconnected');
+    const r = await fetch('/api/info').catch(() => null);
+    if (r && r.status === 401) { location.href = '/'; return; }
+    setTimeout(connect, 2000);
+  };
+}
+function ping() { if (ws?.readyState === 1) ws.send(JSON.stringify({type: 'ping', t0: Date.now()})); }
+setInterval(ping, 4000);
+
+// The coach's current instruction, so this phone can show and speak it too.
+function coach() {
+  const s = new WebSocket(wsUrl('/ws'));
+  s.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type !== 'state') return;
+    Voice.handle(m.session);
+    $('#coach').hidden = !m.session;
+    if (m.session) {
+      const c = m.session;
+      $('#coPhase').textContent = c.phase === 'done' ? 'Finished' : (c.phase === 'run' ? 'Recording' : 'Get ready') + ` · ${Math.ceil(c.remaining)} s`;
+      $('#coSay').textContent = c.phase === 'done' ? 'All done.' : c.step?.say || '';
+    }
+  };
+  s.onclose = () => setTimeout(coach, 3000);
+}
+
+async function start() {
+  $('#start').disabled = true;
+  // The folder dialog must never block the camera: open it (inside this click) but start the camera right away.
+  // Video saving starts once a folder is chosen; if the dialog is closed or never shows, it saves to Downloads.
+  if ($('#saveVid').checked && !saveDir) pickFolder();
+  try {
+    $('#msg').textContent = 'Opening the camera…';
+    await openCamera(store('lens'));
+    await fillLenses();
+    $('#msg').textContent = 'Loading the body-tracking model (about 6 MB, first time only)…';
+    const {PoseLandmarker, FilesetResolver} = await import(MP + '/vision_bundle.mjs');
+    const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
+    const make = delegate => PoseLandmarker.createFromOptions(files, {baseOptions: {modelAssetPath: MODEL, delegate}, runningMode: 'VIDEO', numPoses: 3});
+    try { landmarker = await make('GPU'); } catch (e) { landmarker = await make('CPU'); }
+    try { await navigator.wakeLock?.request('screen'); } catch (e) {}
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); });
+    $('#msg').textContent = 'Running. Leave this page open.';
+    connect(); coach(); loop(); videoLoop();
+    if ($('#saveVid').checked) Promise.race([picking || Promise.resolve(), new Promise(r => setTimeout(r, 45000))])
+      .then(() => setTimeout(() => { if (!rec) startSegment(); }, 1500));   // after the first clock sync
+  } catch (err) {
+    $('#msg').innerHTML = '<span class="err">Could not start: ' + String(err.message || err).replace(/</g, '&lt;') + '. Allow camera access for this site and try again.</span>';
+    $('#start').disabled = false;
+  }
+}
+$('#start').onclick = start;
+// Not logged in = the hub refuses the camera connection without saying so (0 camera frames). Check and ask here.
+async function checkLogin() {
+  let r; try { r = await fetch('/api/info'); } catch (e) { return; }
+  if (r.status !== 401) return;
+  $('#msg').innerHTML = '<span class="err">This page is not logged in to the hub, so nothing would be recorded.</span> ' +
+    '<input type="password" id="pw" placeholder="Hub password" style="margin:0 6px"> <button id="pwGo" type="button">Log in</button>';
+  $('#pwGo').onclick = async () => {
+    const ok = (await fetch('/api/login', {method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({password: $('#pw').value})})).ok;
+    if (ok) location.reload(); else alert('Wrong password');
+  };
+}
+checkLogin();
+let picking = null;
+function pickFolder() {
+  if (!window.showDirectoryPicker) { $('#dirName').textContent = 'This browser saves the video to Downloads.'; return null; }
+  picking = showDirectoryPicker({id: 'wisense-video', mode: 'readwrite', startIn: 'videos'})
+    .then(d => { saveDir = d; $('#dirName').textContent = 'Video folder: ' + d.name; })
+    .catch(() => { $('#dirName').textContent = saveDir ? 'Video folder: ' + saveDir.name : 'No folder chosen: video goes to Downloads.'; })
+    .finally(() => { picking = null; });
+  return picking;
+}
+$('#pickDir').onclick = () => pickFolder();
+
+// ---------- lens and zoom: show as much of the room as the phone allows ----------
+function store(k, v) {
+  try { if (v === undefined) return localStorage.getItem('wisense.' + k); localStorage.setItem('wisense.' + k, v); } catch (e) { return null; }
+}
+let track = null;
+async function openCamera(deviceId) {
+  if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+  // 4:3 = the whole sensor (16:9 cuts off the top and bottom). High resolution keeps the full field of view;
+  // the picture is made smaller before it is sent.
+  const v = {width: {ideal: 1920}, height: {ideal: 1440}, frameRate: {ideal: 60}};
+  if (deviceId) v.deviceId = {exact: deviceId}; else v.facingMode = {ideal: 'environment'};
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({video: v, audio: false}); }
+  catch (e) { if (!deviceId) throw e; store('lens', ''); return openCamera(null); }
+  video.srcObject = stream; await video.play();
+  track = stream.getVideoTracks()[0];
+  const caps = track.getCapabilities ? track.getCapabilities() : {};
+  if (caps.zoom && caps.zoom.max > caps.zoom.min) {         // zoom all the way out (some phones go below 1x)
+    const z = $('#zoom'); z.min = caps.zoom.min; z.max = Math.min(caps.zoom.max, 4); z.step = caps.zoom.step || 0.1;
+    const want = +store('zoom') || caps.zoom.min;
+    z.value = want; try { await track.applyConstraints({advanced: [{zoom: want}]}); } catch (e) {}
+    z.hidden = $('#zoomLbl').hidden = false;
+  } else { $('#zoom').hidden = $('#zoomLbl').hidden = true; }
+  showLensInfo(caps);
+}
+function showLensInfo(caps) {
+  const st = track.getSettings();
+  $('#lensInfo').textContent = `${st.width}×${st.height}` + (caps.zoom ? ` · zoom ${(+$('#zoom').value).toFixed(1)}× (min ${caps.zoom.min})` : '');
+  $('#orient').hidden = !(video.videoHeight > video.videoWidth);
+}
+async function fillLenses() {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  const cur = track.getSettings().deviceId;
+  $('#lens').innerHTML = cams.map((c, i) => `<option value="${c.deviceId}" ${c.deviceId === cur ? 'selected' : ''}>${
+    (c.label || 'Camera ' + (i + 1)).replace(/</g, '')}</option>`).join('');
+  $('#lensRow').hidden = false;
+}
+$('#lens').onchange = async e => { store('lens', e.target.value); store('zoom', ''); await openCamera(e.target.value); };
+$('#zoom').oninput = async e => {
+  store('zoom', e.target.value);
+  try { await track.applyConstraints({advanced: [{zoom: +e.target.value}]}); } catch (err) {}
+  showLensInfo(track.getCapabilities());
+};
+addEventListener('resize', () => track && setTimeout(() => showLensInfo(track.getCapabilities ? track.getCapabilities() : {}), 500));
+
+// Browsers pause requestAnimationFrame and slow setTimeout in background tabs, which stopped body tracking when this
+// page was not the visible tab. A worker timer is not throttled, so it keeps both loops running in the background.
+const ticker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], {type: 'text/javascript'})));
+ticker.onmessage = () => { if (landmarker && document.hidden) { poseTick(); videoTick(); } };   // only when not visible
+function loop() { poseTick(); requestAnimationFrame(loop); }
+function poseTick() {
+  const now = performance.now();
+  if (now - lastPose >= 95 && video.readyState >= 2) {
+    fps = fps * 0.9 + (1000 / Math.max(now - lastPose, 1)) * 0.1; lastPose = now;
+    let res = null;
+    try { res = landmarker.detectForVideo(video, now); } catch (e) {}
+    people = (res?.landmarks || []).map(l => ({kp: l.map(p => [+p.x.toFixed(3), +p.y.toFixed(3), +(p.visibility ?? 0).toFixed(2)])}));
+    draw(people);
+    if (ws?.readyState === 1) {
+      ws.send(JSON.stringify({type: 'pose', t: Date.now() + offset, aspect: video.videoWidth / video.videoHeight, people}));
+      sent++;
+    }
+    $('#stats').textContent = `${people.length} people in view · body tracking ${fps.toFixed(0)}/s · video ${$('#preview').checked ? vFps.toFixed(0) + ' fps' : 'off'}` +
+      (vSkipped ? ` (${vSkipped} frames skipped on a slow network)` : '') + ` · clock offset ${offset.toFixed(0)} ms`;
+  }
+}
+// Live video: JPEG frames sent as binary, never faster than the network takes them (no delay builds up).
+// Each frame carries the latest skeleton, so the dashboard draws picture and skeleton together.
+const enc = new TextEncoder();
+function videoLoop() { setTimeout(videoLoop, 10); videoTick(); }
+function videoTick() {
+  if (!$('#preview').checked || ws?.readyState !== 1 || video.readyState < 2 || encoding) return;
+  const [W, FPS, Q] = QUALITY[$('#quality').value] || QUALITY.sd;
+  const now = performance.now();
+  if (now - vLast < 1000 / FPS - 4) return;
+  if (ws.bufferedAmount > 96 * 1024) { vSkipped++; return; }     // network still busy with the last frame
+  vFps = vFps * 0.85 + (1000 / Math.max(now - vLast, 1)) * 0.15; vLast = now;
+  thumb.width = W; thumb.height = Math.round(W * video.videoHeight / video.videoWidth);
+  thumb.getContext('2d').drawImage(video, 0, 0, thumb.width, thumb.height);
+  encoding = true;
+  thumb.toBlob(async blob => {
+    try {
+      if (!blob || ws?.readyState !== 1) return;
+      const head = enc.encode(JSON.stringify({t: Date.now() + offset, w: thumb.width, h: thumb.height, people}));
+      const jpg = new Uint8Array(await blob.arrayBuffer());
+      const out = new Uint8Array(4 + head.length + jpg.length);
+      new DataView(out.buffer).setUint32(0, head.length, true);
+      out.set(head, 4); out.set(jpg, 4 + head.length);
+      ws.send(out.buffer); vSent++;
+    } finally { encoding = false; }
+  }, 'image/jpeg', Q);
+}
+
+// ---------- full-quality video saved on this device (no upload, no mobile data) ----------
+// Files: wisense_cam_<hub time ms at start>.<ext> in 5-minute parts, plus a .json with the exact start/end on the hub
+// clock, so every frame can be matched with the WiFi data later.
+let saveDir = null, rec = null, segN = 0, savedMB = 0, savedFiles = 0;
+const SEG_MS = 5 * 60 * 1000;
+function pickMime() {
+  for (const m of ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'])
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+async function startSegment() {
+  if (!$('#saveVid').checked || !video.srcObject) return;
+  const mime = pickMime(), ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const t0 = Math.round(Date.now() + offset), name = `wisense_cam_${t0}`;
+  const st = track.getSettings();
+  let r;
+  try { r = new MediaRecorder(video.srcObject, {mimeType: mime, videoBitsPerSecond: 16e6}); }
+  catch (e) { $('#recStats').textContent = 'Video saving not supported in this browser: ' + e.message; return; }
+  let writer = null, chunks = [], bytes = 0, queue = Promise.resolve();
+  if (saveDir) {
+    try { writer = await (await saveDir.getFileHandle(`${name}.${ext}`, {create: true})).createWritable(); } catch (e) { writer = null; }
+  }
+  r.ondataavailable = e => {
+    if (!e.data.size) return;
+    bytes += e.data.size; savedMB += e.data.size / 1e6;
+    if (writer) queue = queue.then(() => writer.write(e.data)); else chunks.push(e.data);
+  };
+  r.onstop = async () => {
+    const t1 = Math.round(Date.now() + offset);
+    const meta = {file: `${name}.${ext}`, start_ms: t0, end_ms: t1, mime, width: st.width, height: st.height, fps_requested: st.frameRate, bytes};
+    await queue;
+    if (writer) { await writer.close(); await saveFile(`${name}.json`, new Blob([JSON.stringify(meta, null, 1)])); }
+    else { await saveFile(`${name}.${ext}`, new Blob(chunks, {type: mime})); await saveFile(`${name}.json`, new Blob([JSON.stringify(meta, null, 1)])); }
+    savedFiles++;
+  };
+  r.start(1000);
+  rec = r; segN++;
+  showRec(st);
+  setTimeout(() => { if (rec === r) { r.stop(); rec = null; startSegment(); } }, SEG_MS);
+}
+async function saveFile(name, blob) {
+  if (saveDir) { const w = await (await saveDir.getFileHandle(name, {create: true})).createWritable(); await w.write(blob); await w.close(); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function showRec(st) {
+  st = st || track?.getSettings() || {};
+  $('#recStats').textContent = rec ? `● Saving video ${st.width}×${st.height} @ ${Math.round(st.frameRate || 0)} fps to ${saveDir ? 'folder “' + saveDir.name + '”' : 'Downloads'} · part ${segN} · ${savedMB.toFixed(0)} MB so far` : 'Video saving is off.';
+}
+setInterval(() => rec && showRec(), 2000);
+$('#saveVid').onchange = e => { if (e.target.checked) { if (!rec) startSegment(); } else if (rec) { const r = rec; rec = null; r.stop(); showRec(); } };
+addEventListener('beforeunload', () => { if (rec) rec.stop(); });
+
+function draw(people) {
+  overlay.width = video.videoWidth; overlay.height = video.videoHeight;
+  const ctx = overlay.getContext('2d'), W = overlay.width, H = overlay.height;
+  ctx.lineWidth = 4;
+  people.forEach((p, i) => {
+    ctx.strokeStyle = ['#3987e5', '#eb6834', '#1baf7a'][i % 3];
+    BONES.forEach(([a, b]) => { if (p.kp[a][2] > 0.4 && p.kp[b][2] > 0.4) { ctx.beginPath(); ctx.moveTo(p.kp[a][0] * W, p.kp[a][1] * H); ctx.lineTo(p.kp[b][0] * W, p.kp[b][1] * H); ctx.stroke(); } });
+  });
+}
+</script>
+</body>
+</html>

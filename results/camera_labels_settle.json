@@ -1,0 +1,1133 @@
+{
+ "presence_acc": 0.9952,
+ "presence_confusion": {
+  "tp": 1047,
+  "fp": 0,
+  "fn": 7,
+  "tn": 390
+ },
+ "presence_false_alarm_rate": 0.0,
+ "presence_miss_rate": 0.0066,
+ "count_acc": 0.9952,
+ "count_confusion": [
+  [
+   390,
+   0,
+   0,
+   0
+  ],
+  [
+   7,
+   1047,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "count_acc_majority_baseline": 0.7299,
+ "activity_acc": 0.9204,
+ "activity_confusion": [
+  [
+   390,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   131,
+   40,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   7,
+   30,
+   576,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   5,
+   0,
+   111,
+   4,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   81,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   7,
+   0,
+   0,
+   6,
+   32,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   10,
+   0,
+   6,
+   0,
+   8,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "activity_labels": [
+  "empty",
+  "still",
+  "walk",
+  "sit",
+  "sit_stand",
+  "wave",
+  "jump",
+  "lie"
+ ],
+ "activity_macro_f1": 0.8407,
+ "activity_acc_majority_baseline": 0.4245,
+ "activity_recall": {
+  "empty": 1.0,
+  "still": 0.7661,
+  "walk": 0.9396,
+  "sit": 0.925,
+  "sit_stand": 1.0,
+  "wave": 0.7111,
+  "jump": 0.3333,
+  "lie": null
+ },
+ "n_val_activity": 1444,
+ "n_val_loc": 585,
+ "loc_median_m": 0.501,
+ "loc_p90_m": 2.225,
+ "loc_mean_m": 0.864,
+ "loc_by_activity": {
+  "still": {
+   "n": 84,
+   "median_m": 0.373
+  },
+  "walk": {
+   "n": 321,
+   "median_m": 0.835
+  },
+  "sit": {
+   "n": 80,
+   "median_m": 0.11
+  },
+  "sit_stand": {
+   "n": 54,
+   "median_m": 0.107
+  },
+  "wave": {
+   "n": 30,
+   "median_m": 0.128
+  },
+  "jump": {
+   "n": 16,
+   "median_m": 1.85
+  }
+ },
+ "loc_presence_missed_frac": 0.0,
+ "loc_constant_guess_median_m": 1.164,
+ "loc_constant_guess_p90_m": 2.859,
+ "metrics_computed_with": "model.onnx (onnxruntime)",
+ "n_train": 8660,
+ "n_val": 1444,
+ "sessions": [
+  "s20261210-190846",
+  "s20261210-193405",
+  "s20261210-194544"
+ ],
+ "val_split": "Time-block split inside every coach step: after trimming 1.0 s at the start and 0.5 s at the end of the step, one contiguous block (about 25 % of the usable window positions; at the end of the step for even step numbers, at the start for odd ones) is validation and the rest is training. Windows are 3.0 s long; a window belongs to a block only if it lies completely inside it, and 1.0 s of data between the blocks is used by neither, so no CSI sample is in both a training and a validation window. Steps too short for both parts are training only. Training windows every 0.1 s, validation windows every 0.2 s. The empty-room baseline is computed from the training blocks of the empty steps only. The split is deterministic (no random numbers). Limits: validation shares the session, the person and (for stationary steps) the exact spot with training, so it is optimistic about new days and new positions; 'loso' (leave one session out) is the honest number when there are 2 or more sessions.",
+ "robustness": {
+  "no_baseline": {
+   "presence_acc": 0.9363,
+   "count_acc": 0.9363,
+   "loc_median_m": 0.641,
+   "loc_p90_m": 2.023,
+   "activity_acc": 0.8227
+  },
+  "one_node_offline": {
+   "presence_acc": 0.9481,
+   "count_acc": 0.9481,
+   "loc_median_m": 0.796,
+   "loc_p90_m": 2.997,
+   "activity_acc": 0.8795
+  }
+ },
+ "loso": {
+  "done": true,
+  "folds": [
+   {
+    "held_out": "s20261210-190846",
+    "room_id": "ra98db9",
+    "room_in_training": true,
+    "n_train": 5638,
+    "n_test": 2759,
+    "epochs": 20,
+    "stopped_early": false,
+    "presence_acc": 0.9986,
+    "count_acc": 0.9986,
+    "loc_median_m": null,
+    "loc_p90_m": null,
+    "activity_acc": 0.7209,
+    "activity_macro_f1": 0.4681,
+    "presence_false_alarm_rate": 0.0308,
+    "presence_miss_rate": 0.0,
+    "n_val_loc": 0,
+    "activity_confusion": [
+     [
+      126,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      425,
+      155,
+      0,
+      0,
+      10,
+      5,
+      0
+     ],
+     [
+      0,
+      53,
+      1351,
+      0,
+      0,
+      0,
+      7,
+      0
+     ],
+     [
+      0,
+      277,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      111,
+      15,
+      0,
+      62,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      59,
+      0,
+      0,
+      17,
+      25,
+      0,
+      0
+     ],
+     [
+      0,
+      2,
+      54,
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "held_out": "s20261210-193405",
+    "room_id": "ra98db9",
+    "room_in_training": true,
+    "n_train": 5812,
+    "n_test": 2547,
+    "epochs": 20,
+    "stopped_early": false,
+    "presence_acc": 0.9603,
+    "count_acc": 0.9603,
+    "loc_median_m": 1.404,
+    "loc_p90_m": 2.976,
+    "activity_acc": 0.8139,
+    "activity_macro_f1": 0.5661,
+    "presence_false_alarm_rate": 0.5769,
+    "presence_miss_rate": 0.0108,
+    "n_val_loc": 2195,
+    "activity_confusion": [
+     [
+      55,
+      75,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      317,
+      4,
+      59,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      57,
+      1353,
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      26,
+      12,
+      0,
+      239,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      63,
+      17,
+      46,
+      39,
+      24,
+      0,
+      0
+     ],
+     [
+      0,
+      32,
+      0,
+      0,
+      0,
+      70,
+      0,
+      0
+     ],
+     [
+      0,
+      34,
+      24,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ]
+   },
+   {
+    "held_out": "s20261210-194544",
+    "room_id": "ra98db9",
+    "room_in_training": true,
+    "n_train": 5870,
+    "n_test": 2479,
+    "epochs": 20,
+    "stopped_early": false,
+    "presence_acc": 0.9589,
+    "count_acc": 0.9589,
+    "loc_median_m": 1.486,
+    "loc_p90_m": 2.812,
+    "activity_acc": 0.6111,
+    "activity_macro_f1": 0.3209,
+    "presence_false_alarm_rate": 0.5,
+    "presence_miss_rate": 0.0158,
+    "n_val_loc": 1990,
+    "activity_confusion": [
+     [
+      65,
+      65,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      28,
+      168,
+      29,
+      0,
+      54,
+      6,
+      0,
+      0
+     ],
+     [
+      9,
+      238,
+      1193,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      277,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      62,
+      37,
+      0,
+      89,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      97,
+      4,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      29,
+      29,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ]
+   }
+  ],
+  "mean": {
+   "presence_acc": 0.9726,
+   "count_acc": 0.9726,
+   "loc_median_m": 1.445,
+   "loc_p90_m": 2.894,
+   "activity_acc": 0.7153
+  },
+  "skipped": [],
+  "note": "each fold: a new model trained from scratch for 20 epochs on the other sessions (their training blocks), tested on all windows of the held-out session except the training blocks of its empty steps (those make its baseline). At most 5 folds (the most recent sessions)."
+ },
+ "base_model": null,
+ "data": {
+  "per_session": {
+   "s20261210-190846": {
+    "records": 398915,
+    "records_unknown_node": 0,
+    "links": 12,
+    "links_with_data": 12,
+    "bins": 8664,
+    "nodes_without_position": [],
+    "steps": 15,
+    "radar_frames": 9526,
+    "cam_lines": 0,
+    "loc_source": "camera",
+    "steps_used": 15,
+    "steps_too_short": 0,
+    "train": 3022,
+    "val": 510,
+    "loc_radar": 0,
+    "loc_hold": 0,
+    "loc_camera": 0,
+    "act_from_camera": 0,
+    "no_activity_label": 0,
+    "settle_cut_s": 0.0
+   },
+   "s20261210-193405": {
+    "records": 304324,
+    "records_unknown_node": 0,
+    "links": 12,
+    "links_with_data": 12,
+    "bins": 6848,
+    "nodes_without_position": [],
+    "steps": 15,
+    "radar_frames": 6466,
+    "cam_lines": 28,
+    "loc_source": "camera",
+    "steps_used": 15,
+    "steps_too_short": 0,
+    "train": 2848,
+    "val": 472,
+    "loc_radar": 0,
+    "loc_hold": 0,
+    "loc_camera": 2195,
+    "act_from_camera": 0,
+    "no_activity_label": 0,
+    "settle_cut_s": 29.2
+   },
+   "s20261210-194544": {
+    "records": 307994,
+    "records_unknown_node": 0,
+    "links": 12,
+    "links_with_data": 12,
+    "bins": 6877,
+    "nodes_without_position": [],
+    "steps": 15,
+    "radar_frames": 6092,
+    "cam_lines": 25,
+    "loc_source": "camera",
+    "steps_used": 15,
+    "steps_too_short": 0,
+    "train": 2790,
+    "val": 462,
+    "loc_radar": 0,
+    "loc_hold": 0,
+    "loc_camera": 1990,
+    "act_from_camera": 0,
+    "no_activity_label": 0,
+    "settle_cut_s": 47.9
+   }
+  },
+  "label_rules": {
+   "trim_start_s": 1.0,
+   "trim_end_s": 0.5,
+   "train_stride_bins": 1,
+   "val_stride_bins": 2,
+   "val_fraction": 0.25,
+   "split_gap_s": 1.0,
+   "split_min_part_s": 1.0,
+   "room_margin_m": 0.3,
+   "loc_recent_s": 0.5,
+   "loc_min_frames": 3,
+   "loc_max_dev_m": 0.6,
+   "hold_min_frames": 10,
+   "hold_max_dev_m": 0.5,
+   "hold_conflict_m": 1.0,
+   "cam_min_frames": 3,
+   "cam_agree": 0.7,
+   "loc_source": "camera",
+   "cam_loc_max_gap_s": 2.2,
+   "cam_loc_near_s": 0.8,
+   "cam_settle": true,
+   "cam_settle_m": 0.7
+  },
+  "class_counts": {
+   "train": {
+    "windows": 8660,
+    "activity": {
+     "empty": 2319,
+     "still": 1089,
+     "walk": 3649,
+     "sit": 711,
+     "sit_stand": 484,
+     "wave": 259,
+     "jump": 149,
+     "lie": 0
+    },
+    "count": {
+     "0": 2319,
+     "1": 6341,
+     "2": 0,
+     "3": 0
+    },
+    "with_location": 3600,
+    "location_from_radar": 0,
+    "location_from_hold": 0,
+    "location_from_camera": 3600
+   },
+   "val": {
+    "windows": 1444,
+    "activity": {
+     "empty": 390,
+     "still": 171,
+     "walk": 613,
+     "sit": 120,
+     "sit_stand": 81,
+     "wave": 45,
+     "jump": 24,
+     "lie": 0
+    },
+    "count": {
+     "0": 390,
+     "1": 1054,
+     "2": 0,
+     "3": 0
+    },
+    "with_location": 585,
+    "location_from_radar": 0,
+    "location_from_hold": 0,
+    "location_from_camera": 585
+   }
+  }
+ },
+ "train": {
+  "epochs": 40,
+  "epochs_run": 40,
+  "best_epoch": 33,
+  "stopped_early": false,
+  "seconds": 235.2,
+  "steps_per_epoch": 68,
+  "fine_tuned": false,
+  "device": "cuda",
+  "params": 108303,
+  "history": [
+   {
+    "epoch": 1,
+    "train_loss": 4.4661,
+    "val_loss": 2.9532,
+    "presence_acc": 0.7299,
+    "count_acc": 0.7299,
+    "activity_acc": 0.4245,
+    "loc_median_m": 1.175,
+    "seconds": 9.1
+   },
+   {
+    "epoch": 2,
+    "train_loss": 2.5503,
+    "val_loss": 2.1384,
+    "presence_acc": 0.9474,
+    "count_acc": 0.9474,
+    "activity_acc": 0.7493,
+    "loc_median_m": 1.299,
+    "seconds": 5.5
+   },
+   {
+    "epoch": 3,
+    "train_loss": 1.9886,
+    "val_loss": 1.5823,
+    "presence_acc": 0.9855,
+    "count_acc": 0.9855,
+    "activity_acc": 0.7895,
+    "loc_median_m": 1.431,
+    "seconds": 6.5
+   },
+   {
+    "epoch": 4,
+    "train_loss": 1.6382,
+    "val_loss": 1.4904,
+    "presence_acc": 0.9515,
+    "count_acc": 0.9515,
+    "activity_acc": 0.8193,
+    "loc_median_m": 1.144,
+    "seconds": 5.6
+   },
+   {
+    "epoch": 5,
+    "train_loss": 1.288,
+    "val_loss": 1.4452,
+    "presence_acc": 0.9564,
+    "count_acc": 0.9564,
+    "activity_acc": 0.8463,
+    "loc_median_m": 1.101,
+    "seconds": 6.5
+   },
+   {
+    "epoch": 6,
+    "train_loss": 1.0375,
+    "val_loss": 1.1452,
+    "presence_acc": 0.9751,
+    "count_acc": 0.9751,
+    "activity_acc": 0.8698,
+    "loc_median_m": 0.979,
+    "seconds": 5.7
+   },
+   {
+    "epoch": 7,
+    "train_loss": 0.8681,
+    "val_loss": 1.5185,
+    "presence_acc": 0.9488,
+    "count_acc": 0.9488,
+    "activity_acc": 0.8892,
+    "loc_median_m": 0.821,
+    "seconds": 6.2
+   },
+   {
+    "epoch": 8,
+    "train_loss": 0.787,
+    "val_loss": 1.0413,
+    "presence_acc": 0.9668,
+    "count_acc": 0.9668,
+    "activity_acc": 0.8878,
+    "loc_median_m": 0.757,
+    "seconds": 5.5
+   },
+   {
+    "epoch": 9,
+    "train_loss": 0.7194,
+    "val_loss": 1.0307,
+    "presence_acc": 0.9861,
+    "count_acc": 0.9861,
+    "activity_acc": 0.8663,
+    "loc_median_m": 0.843,
+    "seconds": 5.9
+   },
+   {
+    "epoch": 10,
+    "train_loss": 0.6787,
+    "val_loss": 1.0357,
+    "presence_acc": 0.9737,
+    "count_acc": 0.9737,
+    "activity_acc": 0.883,
+    "loc_median_m": 0.738,
+    "seconds": 6.0
+   },
+   {
+    "epoch": 11,
+    "train_loss": 0.6359,
+    "val_loss": 0.983,
+    "presence_acc": 0.9744,
+    "count_acc": 0.9744,
+    "activity_acc": 0.8809,
+    "loc_median_m": 0.813,
+    "seconds": 5.7
+   },
+   {
+    "epoch": 12,
+    "train_loss": 0.5956,
+    "val_loss": 1.0744,
+    "presence_acc": 0.9709,
+    "count_acc": 0.9709,
+    "activity_acc": 0.883,
+    "loc_median_m": 0.715,
+    "seconds": 6.3
+   },
+   {
+    "epoch": 13,
+    "train_loss": 0.5819,
+    "val_loss": 1.0268,
+    "presence_acc": 0.9723,
+    "count_acc": 0.9723,
+    "activity_acc": 0.8906,
+    "loc_median_m": 0.815,
+    "seconds": 5.7
+   },
+   {
+    "epoch": 14,
+    "train_loss": 0.5808,
+    "val_loss": 1.1257,
+    "presence_acc": 0.9598,
+    "count_acc": 0.9598,
+    "activity_acc": 0.8878,
+    "loc_median_m": 0.663,
+    "seconds": 6.4
+   },
+   {
+    "epoch": 15,
+    "train_loss": 0.5366,
+    "val_loss": 0.8938,
+    "presence_acc": 0.9931,
+    "count_acc": 0.9931,
+    "activity_acc": 0.8871,
+    "loc_median_m": 0.552,
+    "seconds": 5.4
+   },
+   {
+    "epoch": 16,
+    "train_loss": 0.5231,
+    "val_loss": 0.9789,
+    "presence_acc": 0.9751,
+    "count_acc": 0.9751,
+    "activity_acc": 0.8927,
+    "loc_median_m": 0.662,
+    "seconds": 6.1
+   },
+   {
+    "epoch": 17,
+    "train_loss": 0.5083,
+    "val_loss": 0.9687,
+    "presence_acc": 0.9806,
+    "count_acc": 0.9806,
+    "activity_acc": 0.8906,
+    "loc_median_m": 0.621,
+    "seconds": 5.4
+   },
+   {
+    "epoch": 18,
+    "train_loss": 0.5001,
+    "val_loss": 0.8032,
+    "presence_acc": 0.9882,
+    "count_acc": 0.9882,
+    "activity_acc": 0.8989,
+    "loc_median_m": 0.541,
+    "seconds": 6.1
+   },
+   {
+    "epoch": 19,
+    "train_loss": 0.4581,
+    "val_loss": 0.8605,
+    "presence_acc": 0.9827,
+    "count_acc": 0.9827,
+    "activity_acc": 0.912,
+    "loc_median_m": 0.573,
+    "seconds": 5.3
+   },
+   {
+    "epoch": 20,
+    "train_loss": 0.4595,
+    "val_loss": 0.8444,
+    "presence_acc": 0.9848,
+    "count_acc": 0.9848,
+    "activity_acc": 0.903,
+    "loc_median_m": 0.565,
+    "seconds": 6.1
+   },
+   {
+    "epoch": 21,
+    "train_loss": 0.4433,
+    "val_loss": 0.909,
+    "presence_acc": 0.9799,
+    "count_acc": 0.9799,
+    "activity_acc": 0.9114,
+    "loc_median_m": 0.612,
+    "seconds": 5.4
+   },
+   {
+    "epoch": 22,
+    "train_loss": 0.4318,
+    "val_loss": 0.8637,
+    "presence_acc": 0.9841,
+    "count_acc": 0.9841,
+    "activity_acc": 0.8954,
+    "loc_median_m": 0.548,
+    "seconds": 5.8
+   },
+   {
+    "epoch": 23,
+    "train_loss": 0.4476,
+    "val_loss": 0.8398,
+    "presence_acc": 0.9827,
+    "count_acc": 0.9827,
+    "activity_acc": 0.9134,
+    "loc_median_m": 0.492,
+    "seconds": 5.6
+   },
+   {
+    "epoch": 24,
+    "train_loss": 0.4231,
+    "val_loss": 0.8232,
+    "presence_acc": 0.9813,
+    "count_acc": 0.9813,
+    "activity_acc": 0.8947,
+    "loc_median_m": 0.544,
+    "seconds": 5.5
+   },
+   {
+    "epoch": 25,
+    "train_loss": 0.4145,
+    "val_loss": 0.8232,
+    "presence_acc": 0.9861,
+    "count_acc": 0.9861,
+    "activity_acc": 0.9058,
+    "loc_median_m": 0.537,
+    "seconds": 6.0
+   },
+   {
+    "epoch": 26,
+    "train_loss": 0.4129,
+    "val_loss": 0.843,
+    "presence_acc": 0.9834,
+    "count_acc": 0.9834,
+    "activity_acc": 0.9231,
+    "loc_median_m": 0.569,
+    "seconds": 5.3
+   },
+   {
+    "epoch": 27,
+    "train_loss": 0.4159,
+    "val_loss": 0.7997,
+    "presence_acc": 0.9924,
+    "count_acc": 0.9924,
+    "activity_acc": 0.9058,
+    "loc_median_m": 0.559,
+    "seconds": 6.1
+   },
+   {
+    "epoch": 28,
+    "train_loss": 0.3972,
+    "val_loss": 0.8412,
+    "presence_acc": 0.9834,
+    "count_acc": 0.9834,
+    "activity_acc": 0.91,
+    "loc_median_m": 0.531,
+    "seconds": 5.4
+   },
+   {
+    "epoch": 29,
+    "train_loss": 0.4032,
+    "val_loss": 0.8051,
+    "presence_acc": 0.9841,
+    "count_acc": 0.9841,
+    "activity_acc": 0.9204,
+    "loc_median_m": 0.506,
+    "seconds": 6.0
+   },
+   {
+    "epoch": 30,
+    "train_loss": 0.3935,
+    "val_loss": 0.7583,
+    "presence_acc": 0.9938,
+    "count_acc": 0.9938,
+    "activity_acc": 0.9155,
+    "loc_median_m": 0.531,
+    "seconds": 5.4
+   },
+   {
+    "epoch": 31,
+    "train_loss": 0.3925,
+    "val_loss": 0.755,
+    "presence_acc": 0.991,
+    "count_acc": 0.991,
+    "activity_acc": 0.9141,
+    "loc_median_m": 0.534,
+    "seconds": 5.8
+   },
+   {
+    "epoch": 32,
+    "train_loss": 0.3849,
+    "val_loss": 0.8078,
+    "presence_acc": 0.9861,
+    "count_acc": 0.9861,
+    "activity_acc": 0.9058,
+    "loc_median_m": 0.557,
+    "seconds": 6.0
+   },
+   {
+    "epoch": 33,
+    "train_loss": 0.3854,
+    "val_loss": 0.7372,
+    "presence_acc": 0.9952,
+    "count_acc": 0.9952,
+    "activity_acc": 0.9204,
+    "loc_median_m": 0.501,
+    "seconds": 5.4
+   },
+   {
+    "epoch": 34,
+    "train_loss": 0.3866,
+    "val_loss": 0.7535,
+    "presence_acc": 0.9952,
+    "count_acc": 0.9952,
+    "activity_acc": 0.9127,
+    "loc_median_m": 0.482,
+    "seconds": 5.6
+   },
+   {
+    "epoch": 35,
+    "train_loss": 0.3766,
+    "val_loss": 0.7533,
+    "presence_acc": 0.9952,
+    "count_acc": 0.9952,
+    "activity_acc": 0.9155,
+    "loc_median_m": 0.52,
+    "seconds": 6.0
+   },
+   {
+    "epoch": 36,
+    "train_loss": 0.3821,
+    "val_loss": 0.7634,
+    "presence_acc": 0.9972,
+    "count_acc": 0.9972,
+    "activity_acc": 0.9155,
+    "loc_median_m": 0.513,
+    "seconds": 5.7
+   },
+   {
+    "epoch": 37,
+    "train_loss": 0.3788,
+    "val_loss": 0.7396,
+    "presence_acc": 0.9972,
+    "count_acc": 0.9972,
+    "activity_acc": 0.919,
+    "loc_median_m": 0.496,
+    "seconds": 5.7
+   },
+   {
+    "epoch": 38,
+    "train_loss": 0.3759,
+    "val_loss": 0.7553,
+    "presence_acc": 0.9938,
+    "count_acc": 0.9938,
+    "activity_acc": 0.9169,
+    "loc_median_m": 0.503,
+    "seconds": 6.0
+   },
+   {
+    "epoch": 39,
+    "train_loss": 0.3755,
+    "val_loss": 0.7729,
+    "presence_acc": 0.9938,
+    "count_acc": 0.9938,
+    "activity_acc": 0.9148,
+    "loc_median_m": 0.477,
+    "seconds": 5.5
+   },
+   {
+    "epoch": 40,
+    "train_loss": 0.3804,
+    "val_loss": 0.742,
+    "presence_acc": 0.9945,
+    "count_acc": 0.9945,
+    "activity_acc": 0.9162,
+    "loc_median_m": 0.472,
+    "seconds": 6.2
+   }
+  ],
+  "config": {
+   "epochs": 40,
+   "batch": 128,
+   "lr": 0.002,
+   "lr_finetune": 0.0007,
+   "weight_decay": 0.01,
+   "steps_min": 60,
+   "steps_max": 300,
+   "w_presence": 1.0,
+   "w_count": 1.0,
+   "w_act": 1.0,
+   "w_xy": 1.0,
+   "huber_delta_m": 0.5,
+   "label_smoothing": 0.05,
+   "balance_power": 0.75,
+   "seed": 0,
+   "aug": {
+    "p_link_drop": 0.5,
+    "link_drop_max": 0.35,
+    "p_node_drop": 0.15,
+    "p_no_baseline": 0.1,
+    "baseline_jitter": 0.01,
+    "rssi_jitter": 0.5,
+    "p_bin_loss": 0.3,
+    "bin_loss_max": 0.2,
+    "feat_noise": 0.03
+   }
+  }
+ },
+ "onnx": {
+  "bytes": 438753,
+  "exporter": "torchscript",
+  "opset": 17,
+  "max_abs_diff": 2.0265579223632812e-06,
+  "checked_shapes": [
+   [
+    1,
+    12
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    4,
+    56
+   ],
+   [
+    1,
+    1
+   ]
+  ],
+  "checked_with_onnxruntime": true
+ },
+ "feature_version": 1,
+ "created": 1796941458.4780653,
+ "job_seconds": 577.0,
+ "colab": {
+  "vm_seconds": 607.6,
+  "cost_cu": 0.194,
+  "gpu": "T4"
+ }
+}

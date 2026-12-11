@@ -1,0 +1,19 @@
+# systemd service for the hub on a Linux server. Copy the repository to /opt/wisense, create a virtual
+# environment there (python3 -m venv .venv && .venv/bin/pip install -r requirements.txt), then:
+#   sudo cp deploy/wisense-hub.service /etc/systemd/system/ && sudo systemctl enable --now wisense-hub
+[Unit]
+Description=WiSense hub (box data, recorder, voice coach, dashboard, live model)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=wisense
+WorkingDirectory=/opt/wisense
+Environment=WISENSE_DATA=/var/lib/wisense
+Environment=WISENSE_UDP_PORT=47800
+ExecStart=/opt/wisense/.venv/bin/uvicorn wisense.hub.server:app --host 0.0.0.0 --port 8795 --proxy-headers
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiSense</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%226%22 fill=%22%232a78d6%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="viz-root">
+  <div id="coachbar" hidden><span id="cbText"></span><span class="c" id="cbCount"></span></div>
+  <div class="wrap">
+    <header class="top">
+      <h1>WiSense</h1>
+      <span class="pill" id="conn"><span class="dot"></span><span>Connecting…</span></span>
+      <span class="spacer"></span>
+      <label class="chk"><input type="checkbox" id="voice"> Voice on this device</label>
+      <button class="btn small" id="theme">Theme</button>
+    </header>
+    <nav id="tabs">
+      <button data-tab="home">Start here</button>
+      <button data-tab="devices">Boxes &amp; signal</button>
+      <button data-tab="room">Room setup</button>
+      <button data-tab="record">Record</button>
+      <button data-tab="live">Live</button>
+      <button data-tab="train">Data &amp; models</button>
+    </nav>
+
+    <section id="tab-home" hidden>
+      <div class="card"><h2>Setup steps <span class="hint">each line turns green when it is done</span></h2><ul class="steps" id="homeSteps"></ul></div>
+      <div class="card"><h2>Where each device goes</h2><div class="scroll" id="homePlaces"></div></div>
+    </section>
+
+    <section id="tab-devices" hidden>
+      <div class="tiles" id="devTiles"></div>
+      <div class="card"><h2>Devices</h2><div class="scroll" id="devTable"></div>
+        <div class="row" style="margin-top:10px">
+          <span class="hint">Sensing frames per second from each box:</span>
+          <select id="rate"><option>20</option><option>50</option><option>100</option></select>
+          <span class="hint" id="apWarn"></span>
+        </div>
+      </div>
+      <div class="card"><h2>Signal between boxes <span class="hint">row = the box that listens, column = the box that sends · dBm, lost frames</span></h2>
+        <div class="scroll" id="matrix"></div>
+        <p class="hint">Good: stronger than −67 dBm with under 5% lost. Fair: down to −80 dBm or up to 25% lost. Weak: anything worse.</p>
+      </div>
+      <div class="card"><h2>Movement seen on each link <span class="hint">walk between two boxes and watch their bar grow</span></h2><div id="motion"></div></div>
+    </section>
+
+    <section id="tab-room" hidden>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">Room</h2><select id="roomSel"></select>
+          <button class="btn small" id="roomNew">New room</button><button class="btn small" id="roomActive">Use this room</button>
+          <button class="btn small" id="roomDel">Delete</button><span class="hint" id="roomMsg"></span></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2>Floor plan <span class="hint">drag the markers · the grey band is outside the room</span></h2><canvas id="roomCanvas"></canvas></div>
+        <div class="card" id="roomForm"></div>
+      </div>
+    </section>
+
+    <section id="tab-record" hidden>
+      <div id="recSetup">
+        <div class="grid2">
+          <div class="card"><h2>New recording</h2>
+            <div class="row" style="margin-bottom:8px"><span>Room</span><select id="recRoom"></select><span>Script</span><select id="recProto"></select></div>
+            <p class="hint" id="recAbout"></p>
+            <div class="row" style="margin-top:12px"><button class="btn primary" id="recStart">Start recording</button><span class="err" id="recErr"></span></div>
+            <h3>What you will be asked to do</h3><ol id="recSteps" style="margin:0;padding-left:20px;color:var(--text-secondary)"></ol>
+          </div>
+          <div class="card"><h2>Ready check</h2><ul class="steps" id="recReady"></ul>
+            <p class="hint">Turn on “Voice on this device” on the phone or laptop that should speak the instructions.</p></div>
+        </div>
+      </div>
+      <div id="recRun" hidden>
+        <div class="card coach" id="coachCard">
+          <div class="phase" id="coPhase"></div><div class="say" id="coSay"></div><div class="count" id="coCount"></div>
+          <div class="next" id="coNext"></div>
+          <div class="row" style="justify-content:center;margin-top:16px">
+            <button class="btn" id="coPause">Pause</button><button class="btn" id="coRedo">Redo step</button>
+            <button class="btn" id="coSkip">Skip step</button><button class="btn" id="coStop">Stop and save</button></div>
+          <div class="hint" id="coStats" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-live" hidden>
+      <div class="tiles" id="liveTiles"></div>
+      <div class="grid2">
+        <div>
+          <div class="card"><h2>Radar <span class="hint" id="radarNote"></span></h2>
+            <canvas id="radarCanvas" style="aspect-ratio: 16 / 9.5"></canvas>
+            <div class="scroll" id="radarTable" style="margin-top:8px"></div></div>
+          <div class="card"><h2>Room <span class="hint" id="liveLegend"></span></h2><canvas id="liveCanvas"></canvas></div>
+        </div>
+        <div>
+          <div class="card"><h2 class="row" style="justify-content:space-between">
+            <span>Camera <span class="hint" id="camNote"></span></span><button class="btn small" id="camFull">Full screen</button></h2>
+            <div class="camwrap"><canvas id="camCanvas"></canvas></div></div>
+          <div class="card"><h2>Model output <span class="hint" id="predNote"></span></h2><div id="predBox"></div>
+            <div class="row" style="margin-top:10px"><button class="btn small" id="calib">Calibrate empty room</button>
+              <span class="hint" id="calibNote">Leave the room empty for 20 s, then press. Do it when furniture moved or the model says someone is there when nobody is.</span></div></div>
+          <div class="card"><h2>Test recording</h2>
+            <p class="hint">Records what the model says next to the radar and camera, so you can score it later. The model never gets the radar or camera as input.</p>
+            <div class="row"><button class="btn primary" id="testStart">Start test</button><button class="btn" id="testStop">Stop</button><span class="hint" id="testNote"></span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-train" hidden>
+      <div class="card"><div class="row"><h2 style="margin:0">Recordings</h2><span class="spacer"></span>
+        <button class="btn primary" id="trainBtn">Train on all recordings</button><span class="err" id="trainErr"></span></div>
+        <div class="scroll" id="sessTable" style="margin-top:8px"></div></div>
+      <div class="card"><h2>Models</h2><div class="scroll" id="modelTable"></div><pre class="log" id="modelLog" hidden></pre></div>
+    </section>
+  </div>
+
+  <div id="login" hidden><form id="loginForm"><h2 style="margin:0">WiSense</h2>
+    <input type="password" id="pw" placeholder="Password" autocomplete="current-password">
+    <button class="btn primary">Sign in</button><span class="err" id="loginErr"></span></form></div>
+</div>
+<script src="voice.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

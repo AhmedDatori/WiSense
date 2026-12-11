@@ -1,0 +1,32 @@
+# Settings with real values (copy secrets.example.json to secrets.json)
+secrets.json
+secrets*.json
+!secrets.example.json
+config.json
+
+# Recordings, models and local hub data
+_data/
+data/
+sessions/
+models/
+wisense-data.zip
+*.npz
+*.onnx
+*.pt
+*.wav
+
+# Python
+__pycache__/
+*.pyc
+.venv*/
+*.egg-info/
+
+# PlatformIO
+.pio/
+firmware/.pio/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+node_modules/

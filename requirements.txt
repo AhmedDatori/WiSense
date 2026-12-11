@@ -1,0 +1,16 @@
+# The hub and live prediction
+fastapi>=0.115
+uvicorn[standard]>=0.30
+numpy>=1.24
+onnxruntime>=1.17
+edge-tts>=7.0          # the coach's voice
+
+# Training and the baselines (not needed on the hub)
+torch>=2.2
+onnx>=1.16
+scikit-learn>=1.4
+matplotlib>=3.8      # the notebook
+
+# Camera location labels (only while making labels)
+# ultralytics>=8.3     # YOLO11 pose
+# opencv-python>=4.9
